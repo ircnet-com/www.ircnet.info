@@ -3,7 +3,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
-import {ServerEntry, ServerList} from "./server-list";
+import {ServerList} from "./server-list";
 import {AppSettings} from "../app.settings";
 
 @Injectable({
@@ -39,7 +39,10 @@ export class ServerListService {
           return null;
         }
 
-        const totalUsers = serverList.reduce((sum, server) => sum + (server.userCount ?? 0), 0);
+        // Only the network-wide map can tell whether a matching server is linked.
+        const totalUsers = serverList
+          .filter(server => server.lastSeen === response.lastMapReceived)
+          .reduce((sum, server) => sum + (server.userCount ?? 0), 0);
 
         return {
           ...country,
@@ -50,26 +53,16 @@ export class ServerListService {
       .filter((country): country is NonNullable<typeof country> => country !== null);
 
     const totalUsers = filteredCountries.reduce((sum, country) => sum + (country.totalUsers ?? 0), 0);
-    const totalServers = filteredCountries.reduce((sum, country) => sum + (country.serverList?.length ?? 0), 0);
-    const lastMapReceived = this.getLatestLastSeen(
-      filteredCountries.flatMap((country) => country.serverList ?? [])
-    );
+    const totalServers = filteredCountries
+      .flatMap(country => country.serverList)
+      .filter(server => server.lastSeen === response.lastMapReceived).length;
 
     return {
       ...response,
       countriesWithServers: filteredCountries,
       totalUsers,
-      totalServers,
-      lastMapReceived
+      totalServers
     };
-  }
-
-  private getLatestLastSeen(serverList: ServerEntry[]): string {
-    const latestServer = serverList
-      .filter((server) => !!server.lastSeen && !Number.isNaN(new Date(server.lastSeen).getTime()))
-      .sort((left, right) => new Date(right.lastSeen).getTime() - new Date(left.lastSeen).getTime())[0];
-
-    return latestServer?.lastSeen ?? new Date().toISOString();
   }
 
   private handleError(error: HttpErrorResponse) {

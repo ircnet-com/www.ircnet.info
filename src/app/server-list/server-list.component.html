@@ -1,6 +1,9 @@
 <div *ngIf="this.errorMessage" class="alert alert-danger" role="alert">
     {{ this.errorMessage }}
+    <button type="button" class="btn btn-outline-danger btn-sm ms-2" (click)="retry()">Retry</button>
 </div>
+
+<p *ngIf="loading" role="status">Loading server list...</p>
 
 <ng-container *ngIf="data?.countriesWithServers">
 

@@ -1,9 +1,10 @@
-import {AfterViewInit, Component, ElementRef, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {ServerListService} from "./server-list.service";
 import {CorrectServerDescriptionEncodingPipe} from "../correct-server-description-encoding.pipe";
 import {NgClass, NgForOf, NgIf, UpperCasePipe} from "@angular/common";
 import {FormsModule} from "@angular/forms";
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {Subscription, timeout} from 'rxjs';
 
 type ServerSort = 'DEFAULT' | 'USERS_DESC' | 'USERS_ASC';
 
@@ -22,9 +23,10 @@ type ServerSort = 'DEFAULT' | 'USERS_DESC' | 'USERS_ASC';
   templateUrl: './server-list.component.html',
   styleUrl: './server-list.component.scss'
 })
-export class ServerListComponent implements OnInit, AfterViewInit {
+export class ServerListComponent implements OnInit, AfterViewInit, OnDestroy {
   data: any;
   errorMessage: string = "";
+  loading = false;
   embed: boolean = false;
   currentSid: string | null = null;
 
@@ -35,7 +37,10 @@ export class ServerListComponent implements OnInit, AfterViewInit {
   country: string | null = null;
 
   private updatingFromUrl: boolean = false;
-  private lastLoadedSid: string | null = null;
+  private requestedSid: string | null | undefined;
+  private routeSubscription?: Subscription;
+  private requestSubscription?: Subscription;
+  private scrollFrame?: number;
 
   @ViewChild('modeScroll', { static: false })
   modeScroll?: ElementRef<HTMLElement>;
@@ -189,7 +194,10 @@ export class ServerListComponent implements OnInit, AfterViewInit {
   }
 
   private queueScrollCheckedModeIntoView() {
-    requestAnimationFrame(() => this.scrollCheckedModeIntoView());
+    if (this.scrollFrame !== undefined) {
+      cancelAnimationFrame(this.scrollFrame);
+    }
+    this.scrollFrame = requestAnimationFrame(() => this.scrollCheckedModeIntoView());
   }
 
   private scrollCheckedModeIntoView() {
@@ -203,7 +211,7 @@ export class ServerListComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit() {
-    this.route.queryParams.subscribe(params => {
+    this.routeSubscription = this.route.queryParams.subscribe(params => {
       this.embed = params["embed"] === 'true';
 
       const sidRaw = params['sid'];
@@ -241,7 +249,7 @@ export class ServerListComponent implements OnInit, AfterViewInit {
       } else {
         this.mode = 'ALL';
       }
-      const shouldReload = !this.data || effectiveSid !== this.lastLoadedSid;
+      const shouldReload = effectiveSid !== this.requestedSid;
 
       this.flatView = flatEnabled;
       this.sortMode = sortValue;
@@ -267,13 +275,34 @@ export class ServerListComponent implements OnInit, AfterViewInit {
   }
 
   private loadServerList(sid: string | null) {
-    this.lastLoadedSid = sid;
-    this.serverListService.getServerList(sid).subscribe({
+    this.requestSubscription?.unsubscribe();
+    this.requestedSid = sid;
+    this.data = undefined;
+    this.errorMessage = '';
+    this.loading = true;
+    this.requestSubscription = this.serverListService.getServerList(sid).pipe(timeout(5000)).subscribe({
       next: data => {
         this.data = data;
+        this.loading = false;
+        this.queueScrollCheckedModeIntoView();
       },
-      error: err => this.errorMessage = err
+      error: err => {
+        this.errorMessage = typeof err === 'string' ? err : 'Connection error. Please try again.';
+        this.loading = false;
+      }
     });
+  }
+
+  retry(): void {
+    this.loadServerList(this.effectiveSid);
+  }
+
+  ngOnDestroy(): void {
+    this.routeSubscription?.unsubscribe();
+    this.requestSubscription?.unsubscribe();
+    if (this.scrollFrame !== undefined) {
+      cancelAnimationFrame(this.scrollFrame);
+    }
   }
 
   onModeChanged(_: any) {
@@ -308,7 +337,6 @@ export class ServerListComponent implements OnInit, AfterViewInit {
     }
 
     const effectiveSid = this.getEffectiveSid(this.currentSid);
-    const shouldReload = effectiveSid !== this.lastLoadedSid;
 
     const queryParams: any = {
       sid: effectiveSid ? effectiveSid : null,
@@ -330,10 +358,6 @@ export class ServerListComponent implements OnInit, AfterViewInit {
       queryParamsHandling: 'merge',
       replaceUrl: true
     });
-
-    if (shouldReload) {
-      this.loadServerList(effectiveSid);
-    }
   }
 
   get effectiveSid(): string | null {

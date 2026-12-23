@@ -1,34 +1,40 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {ActivatedRoute, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {ActivatedRoute, Params, Router} from '@angular/router';
+import {BehaviorSubject, of, Subject} from 'rxjs';
 
 import { ServerListComponent } from './server-list.component';
 import {ServerListService} from './server-list.service';
+import {ServerList} from './server-list';
 
 describe('ServerListComponent', () => {
   let component: ServerListComponent;
   let fixture: ComponentFixture<ServerListComponent>;
+  let queryParams: BehaviorSubject<Params>;
+  let getServerList: jasmine.Spy;
+  const emptyList: ServerList = {
+    countriesWithServers: [],
+    totalUsers: 0,
+    totalServers: 0,
+    lastMapReceived: '2026-09-12T10:15:03Z',
+    now: '2026-09-12T10:15:05Z'
+  };
 
   beforeEach(async () => {
+    queryParams = new BehaviorSubject<Params>({});
+    getServerList = jasmine.createSpy('getServerList').and.returnValue(of(emptyList));
     await TestBed.configureTestingModule({
       imports: [ServerListComponent],
       providers: [
         {
           provide: ServerListService,
           useValue: {
-            getServerList: () => of({
-              countriesWithServers: [],
-              totalUsers: 0,
-              totalServers: 0,
-              lastMapReceived: new Date().toISOString(),
-              now: new Date().toISOString()
-            })
+            getServerList
           }
         },
         {
           provide: ActivatedRoute,
           useValue: {
-            queryParams: of({})
+            queryParams
           }
         },
         {
@@ -226,6 +232,43 @@ describe('ServerListComponent', () => {
         'small.example.net'
       ]);
     });
+  });
+
+  it('cancels a superseded SID request and reloads only when the SID changes', () => {
+    const first = new Subject<ServerList>();
+    const second = new Subject<ServerList>();
+    getServerList.and.returnValues(first, second);
+
+    queryParams.next({sid: '001'});
+    expect(first.observed).toBeTrue();
+    queryParams.next({sid: '001', open: 'true'});
+    expect(getServerList.calls.count()).toBe(2);
+
+    queryParams.next({sid: '002'});
+    expect(first.observed).toBeFalse();
+    expect(second.observed).toBeTrue();
+    second.next({...emptyList, totalUsers: 2});
+    first.next({...emptyList, totalUsers: 1});
+    expect(component.data.totalUsers).toBe(2);
+
+    fixture.destroy();
+    expect(second.observed).toBeFalse();
+    expect(queryParams.observed).toBeFalse();
+  });
+
+  it('clears errors on retry and restores the list on success', () => {
+    const failed = new Subject<ServerList>();
+    getServerList.and.returnValue(failed);
+    queryParams.next({sid: '001'});
+    failed.error('Connection error');
+    expect(component.errorMessage).toBe('Connection error');
+    expect(component.loading).toBeFalse();
+    expect(component.data).toBeUndefined();
+
+    getServerList.and.returnValue(of(emptyList));
+    component.retry();
+    expect(component.errorMessage).toBe('');
+    expect(component.data).toEqual(emptyList);
   });
 
 });
