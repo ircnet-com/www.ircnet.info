@@ -1,26 +1,25 @@
-<div *ngIf="this.errorMessage" class="alert alert-danger" role="alert">
-    {{ this.errorMessage }}
+<div *ngIf="errorMessage" class="alert alert-danger" role="alert">
+    {{ errorMessage }}
+    <button type="button" class="btn btn-outline-danger btn-sm ms-2" (click)="redraw()">Retry</button>
 </div>
 
-<ng-container *ngIf="!this.errorMessage">
-    <form>
-        <div class="row">
-            <div class="col-sm-auto">
-                <select #selectInput name="filterType" [(ngModel)]="filterType" class="form-control"
-                        (change)="filterTypeChanged()">
-                    <option *ngFor="let filterType of filterTypes" [value]="filterType">{{ filterType }}</option>
-                </select>
-            </div>
-            <div class="col-sm-5">
-                <input #searchTermInput name="searchTermInput" type="text" class="form-control" placeholder="Search"
-                       [(ngModel)]="searchTerm">
-            </div>
+<form (ngSubmit)="filterChanged()">
+    <div class="row">
+        <div class="col-sm-auto">
+            <select name="filterType" [(ngModel)]="filterType" class="form-control"
+                    aria-label="Search fields" (ngModelChange)="filterChanged()">
+                <option *ngFor="let filterType of filterTypes" [value]="filterType">{{ filterType }}</option>
+            </select>
         </div>
-    </form>
-
-    <br/>
-
-    <div class="table-responsive" style="margin-bottom: 3rem">
-        <table datatable [dtOptions]="dtOptions" class="table table-striped table-bordered"></table>
+        <div class="col-sm-5">
+            <input name="searchTermInput" type="text" class="form-control" placeholder="Search"
+                   aria-label="Search channels" [(ngModel)]="searchTerm" (ngModelChange)="filterChanged()">
+        </div>
     </div>
-</ng-container>
+</form>
+
+<br/>
+
+<div class="table-responsive" style="margin-bottom: 3rem" [hidden]="!!errorMessage">
+    <table datatable [dtOptions]="dtOptions" class="table table-striped table-bordered"></table>
+</div>
