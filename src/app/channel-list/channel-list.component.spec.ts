@@ -1,5 +1,5 @@
 import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {AppSettings} from '../app.settings';
@@ -12,7 +12,7 @@ describe('ChannelListComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChannelListComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ChannelListComponent);

@@ -1,26 +1,22 @@
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {ServerListService} from "./server-list.service";
 import {CorrectServerDescriptionEncodingPipe} from "../correct-server-description-encoding.pipe";
-import {NgClass, NgForOf, NgIf, UpperCasePipe} from "@angular/common";
+import {NgClass} from "@angular/common";
 import {FormsModule} from "@angular/forms";
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {Subscription, timeout} from 'rxjs';
 
 type ServerSort = 'DEFAULT' | 'USERS_DESC' | 'USERS_ASC';
 
 @Component({
   selector: 'app-server-list',
-  standalone: true,
   imports: [
     CorrectServerDescriptionEncodingPipe,
-    NgIf,
-    NgForOf,
     FormsModule,
-    NgClass,
-    RouterLink,
-    UpperCasePipe
+    NgClass
   ],
   templateUrl: './server-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './server-list.component.scss'
 })
 export class ServerListComponent implements OnInit, AfterViewInit, OnDestroy {

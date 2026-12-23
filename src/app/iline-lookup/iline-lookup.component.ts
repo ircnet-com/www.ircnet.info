@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AppSettings} from "../app.settings";
 import {FormsModule, NgForm} from "@angular/forms";
 import {IlineForm} from "./iline-form";
@@ -7,21 +7,18 @@ import {IlineLookupService} from "./iline-lookup.service";
 import {HttpClient} from "@angular/common/http";
 import {CorrectServerDescriptionEncodingPipe} from "../correct-server-description-encoding.pipe";
 import {OrderBySIDPipe} from "../order-by-sid.pipe";
-import {NgForOf, NgIf} from "@angular/common";
 import {ActivatedRoute} from '@angular/router';
 import {Subscription, timeout} from 'rxjs';
 
 @Component({
   selector: 'app-iline-lookup',
-  standalone: true,
   imports: [
     CorrectServerDescriptionEncodingPipe,
     OrderBySIDPipe,
-    FormsModule,
-    NgIf,
-    NgForOf
+    FormsModule
   ],
   templateUrl: './iline-lookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './iline-lookup.component.scss'
 })
 export class IlineLookupComponent implements OnInit, OnDestroy {

@@ -1,11 +1,9 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {AppSettings} from "../app.settings";
 import {debounceTime, map, Subject, Subscription, timeout} from "rxjs";
-import {NgForOf, NgIf} from "@angular/common";
 import {FormsModule} from "@angular/forms";
-import {DataTableDirective, DataTablesModule} from "angular-datatables";
-import {AjaxData, Config} from "datatables.net";
+import DataTable, {AjaxData, Api} from "datatables.net-bs5";
 import {Channel} from "./channel";
 import {RemoveColorsService} from "../remove-colors.service";
 
@@ -32,21 +30,18 @@ function renderText(value: unknown, type: string): unknown {
 
 @Component({
   selector: 'app-channel-list',
-  standalone: true,
   imports: [
-    NgIf,
-    FormsModule,
-    NgForOf,
-    DataTablesModule
+    FormsModule
   ],
   templateUrl: './channel-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './channel-list.component.scss'
 })
-export class ChannelListComponent implements OnInit, OnDestroy {
-  @ViewChild(DataTableDirective)
-  datatableElement!: DataTableDirective;
+export class ChannelListComponent implements AfterViewInit, OnDestroy {
+  @ViewChild("channelTable")
+  channelTable!: ElementRef<HTMLTableElement>;
 
-  dtOptions: Config = {};
+  private table?: Api<Channel>;
   filterTypes = ['Channel or topic', 'Channel', 'Topic'];
   filterType = this.filterTypes[0];
   pageSizes = [25, 50, 100];
@@ -61,11 +56,11 @@ export class ChannelListComponent implements OnInit, OnDestroy {
 
   constructor(private http: HttpClient, private removeColorsService: RemoveColorsService) {}
 
-  ngOnInit(): void {
+  ngAfterViewInit(): void {
     this.filterSubscription = this.filterChanges.pipe(debounceTime(300))
       .subscribe(() => this.redraw());
 
-    this.dtOptions = {
+    this.table = new DataTable<Channel>(this.channelTable.nativeElement, {
       pagingType: 'full_numbers',
       pageLength: this.pageSize,
       lengthChange: false,
@@ -138,7 +133,7 @@ export class ChannelListComponent implements OnInit, OnDestroy {
             }
           });
       },
-    };
+    });
   }
 
   filterChanged(): void {
@@ -146,11 +141,9 @@ export class ChannelListComponent implements OnInit, OnDestroy {
   }
 
   redraw(): void {
-    this.datatableElement?.dtInstance.then(dtInstance => {
-      if (!this.destroyed) {
-        dtInstance.draw();
-      }
-    });
+    if (!this.destroyed) {
+      this.table?.draw();
+    }
   }
 
   ngOnDestroy(): void {
@@ -158,5 +151,6 @@ export class ChannelListComponent implements OnInit, OnDestroy {
     this.filterSubscription?.unsubscribe();
     this.requestSubscription?.unsubscribe();
     this.filterChanges.complete();
+    this.table?.destroy();
   }
 }
