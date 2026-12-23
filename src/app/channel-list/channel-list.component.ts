@@ -10,10 +10,24 @@ import {Channel} from "./channel";
 import {RemoveColorsService} from "../remove-colors.service";
 
 class DataTablesResponse {
-  data!: any[];
+  data!: Channel[];
   draw!: number;
   recordsFiltered!: number;
   recordsTotal!: number;
+}
+
+// DataTables writes display values into cells as HTML, outside Angular's
+// template escaping. IRC channel names and topics must be treated as text.
+function renderText(value: unknown, type: string): unknown {
+  if (type !== 'display' && type !== 'filter') {
+    return value ?? '';
+  }
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 @Component({
@@ -61,16 +75,19 @@ export class ChannelListComponent implements OnInit, AfterViewInit {
         {
           title: 'Channel',
           data: 'name',
+          render: renderText,
           orderable: true,
         },
         {
           title: 'Users',
           data: 'userCount',
+          render: renderText,
           orderable: true,
         },
         {
           title: 'Topic',
           data: 'topic',
+          render: renderText,
           orderable: false,
         }
       ],
@@ -95,13 +112,16 @@ export class ChannelListComponent implements OnInit, AfterViewInit {
                 retry()
             )
             .subscribe(response => {
-                  that.channels = response.data;
-                  this.channels.forEach(value => value.topic = this.removeColorsService.transform(value.topic));
+                  that.channels = response.data.map(channel => ({
+                    name: channel.name,
+                    userCount: channel.userCount,
+                    topic: this.removeColorsService.transform(channel.topic)
+                  }));
 
                   callback({
                     recordsTotal: response.recordsTotal,
                     recordsFiltered: response.recordsFiltered,
-                    data: response.data
+                    data: that.channels
                   });
                 },
                 error => this.errorMessage = 'Connection error. Please try again.'

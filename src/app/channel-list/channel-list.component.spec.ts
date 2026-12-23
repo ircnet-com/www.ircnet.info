@@ -34,4 +34,28 @@ describe('ChannelListComponent', () => {
     fixture.destroy();
     tick();
   }));
+  it('renders IRC text literally, including markup and a missing topic', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+    const name = '#<b data-irc="name">channel</b>&';
+    const topic = '<b data-irc="topic">topic</b> &lt;';
+    http.expectOne(AppSettings.CLIS_URL).flush({
+      draw: 1, recordsTotal: 2, recordsFiltered: 2,
+      data: [
+        {name, userCount: 10, topic},
+        {name: '#empty', userCount: 2, topic: null}
+      ]
+    });
+    tick();
+
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(rows[0].cells[0].textContent).toBe(name);
+    expect(rows[0].cells[2].textContent).toBe(topic);
+    expect(rows[1].cells[2].textContent).toBe('');
+    expect(fixture.nativeElement.querySelector('[data-irc]')).toBeNull();
+
+    fixture.destroy();
+    tick();
+  }));
+
 });
