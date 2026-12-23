@@ -9,7 +9,7 @@ export class RemoveColorsPipe implements PipeTransform {
   constructor(private removeColorsService: RemoveColorsService) {
   }
 
-  transform(text: any): any {
-    this.removeColorsService.transform(text);
+  transform(text: string | null): string | null {
+    return this.removeColorsService.transform(text);
   }
 }
