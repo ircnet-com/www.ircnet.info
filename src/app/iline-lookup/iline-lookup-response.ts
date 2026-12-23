@@ -4,6 +4,7 @@ export interface IlineLookupResponse {
 
   response: ({
     serverName: string;
+    sid?: string | null;
     serverInfo: string;
   })[];
 }

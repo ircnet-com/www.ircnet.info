@@ -5,20 +5,16 @@ import { Pipe, PipeTransform } from '@angular/core';
   standalone: true
 })
 export class OrderBySIDPipe implements PipeTransform {
-  transform(items: any[]): any {
-    return items.sort((a, b) => {
-      if (a.sid.startsWith('0PN') && b.sid.startsWith('0PN')) {
-        return a.sid.localeCompare(b.sid);
+  transform<T extends {sid?: string | null}>(items: readonly T[] | null | undefined): T[] {
+    return [...(items ?? [])].sort((a, b) => {
+      const first = a.sid || '';
+      const second = b.sid || '';
+      // Keep entries without a SID in backend order, after identified servers.
+      if (!first || !second) {
+        return Number(!first) - Number(!second);
       }
-      else if (a.sid.startsWith('0PN')) {
-        return 1;
-      }
-      else if (b.sid.startsWith('0PN')) {
-        return -1;
-      }
-      else {
-        return a.sid.localeCompare(b.sid);
-      }
+      const specialOrder = Number(first.startsWith('0PN')) - Number(second.startsWith('0PN'));
+      return specialOrder || first.localeCompare(second);
     });
   }
 }

@@ -10,23 +10,23 @@ import {AppSettings} from '../app.settings';
   providedIn: 'root'
 })
 export class IlineLookupService {
-  private url = AppSettings.INFOBOT_API_URL + '/i-line?q=';
+  private readonly url = AppSettings.INFOBOT_API_URL + '/i-line';
 
   constructor(private httpClient: HttpClient) {
   }
 
   getServerList(ilineForm: IlineForm): Observable<IlineLookupResponse> {
-    return this.httpClient.get<IlineLookupResponse>(this.url + ilineForm.address).pipe(
+    return this.httpClient.get<IlineLookupResponse>(this.url, {params: {q: ilineForm.address.trim()}}).pipe(
       catchError(this.handleError)
     );
   }
 
   private handleError(error: HttpErrorResponse) {
-    if (error.error.errorMessage) {
-      return throwError(error.error.errorMessage);
+    if (error.error?.errorMessage) {
+      return throwError(() => error.error.errorMessage);
     }
     else {
-      return throwError('Connection error. Please try again.');
+      return throwError(() => 'Connection error. Please try again.');
     }
   }
 }

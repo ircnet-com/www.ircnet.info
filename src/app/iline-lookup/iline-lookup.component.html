@@ -6,7 +6,7 @@
 <form #form="ngForm" (ngSubmit)="onSubmit(form)">
     <div class="mb-3">
         <label for="address" class="form-label">IP Address</label>
-        <input class="form-control" id="address" name="address" [(ngModel)]="ilineForm.address" required
+        <input class="form-control" id="address" name="address" [(ngModel)]="ilineForm.address" (ngModelChange)="cancelIpLookup()" required
                #addressField="ngModel"/>
         <div [hidden]="!form.submitted || addressField.valid" class="field-error">Enter a valid IPv4 or IPv6 address</div>
     </div>
