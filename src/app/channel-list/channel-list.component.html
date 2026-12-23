@@ -1,25 +1,29 @@
-<div *ngIf="errorMessage" class="alert alert-danger" role="alert">
+@if (errorMessage) {
+  <div class="alert alert-danger" role="alert">
     {{ errorMessage }}
     <button type="button" class="btn btn-outline-danger btn-sm ms-2" (click)="redraw()">Retry</button>
-</div>
+  </div>
+}
 
 <form (ngSubmit)="filterChanged()">
-    <div class="row">
-        <div class="col-sm-auto">
-            <select name="filterType" [(ngModel)]="filterType" class="form-control"
-                    aria-label="Search fields" (ngModelChange)="filterChanged()">
-                <option *ngFor="let filterType of filterTypes" [value]="filterType">{{ filterType }}</option>
-            </select>
-        </div>
-        <div class="col-sm-5">
-            <input name="searchTermInput" type="text" class="form-control" placeholder="Search"
-                   aria-label="Search channels" [(ngModel)]="searchTerm" (ngModelChange)="filterChanged()">
-        </div>
+  <div class="row">
+    <div class="col-sm-auto">
+      <select name="filterType" [(ngModel)]="filterType" class="form-control"
+        aria-label="Search fields" (ngModelChange)="filterChanged()">
+        @for (filterType of filterTypes; track filterType) {
+          <option [value]="filterType">{{ filterType }}</option>
+        }
+      </select>
     </div>
+    <div class="col-sm-5">
+      <input name="searchTermInput" type="text" class="form-control" placeholder="Search"
+        aria-label="Search channels" [(ngModel)]="searchTerm" (ngModelChange)="filterChanged()">
+    </div>
+  </div>
 </form>
 
 <br/>
 
 <div class="table-responsive" style="margin-bottom: 3rem" [hidden]="!!errorMessage">
-    <table datatable [dtOptions]="dtOptions" class="table table-striped table-bordered"></table>
+  <table #channelTable class="table table-striped table-bordered"></table>
 </div>

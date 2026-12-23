@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {NgForm} from '@angular/forms';
 import {provideRouter} from '@angular/router';
@@ -15,7 +15,7 @@ describe('IlineLookupComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [IlineLookupComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideRouter([]), provideHttpClient(withXhr()), provideHttpClientTesting()]
     }).compileComponents();
 
     fixture = TestBed.createComponent(IlineLookupComponent);
